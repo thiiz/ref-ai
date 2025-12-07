@@ -1,0 +1,40 @@
+[package]
+name = "design-finder"
+version = "0.1.0"
+description = "Semantic Image Search Application"
+authors = ["you"]
+edition = "2021"
+
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["protocol-asset"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri-plugin-shell = "2"
+tauri-plugin-process = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-fs = "2"
+
+# CLIP embeddings for semantic image search
+fastembed = { version = "5", features = ["image"] }
+
+# Recursive directory walking
+walkdir = "2"
+
+# Binary serialization for index persistence
+bincode = "1.3"
+
+# Async runtime utilities
+tokio = { version = "1", features = ["sync"] }
+
+# Cross-platform data directory
+dirs = "5"
+
+[features]
+# This feature is used for production builds or when a dev server is not specified, DO NOT REMOVE!!
+custom-protocol = ["tauri/custom-protocol"]
+
