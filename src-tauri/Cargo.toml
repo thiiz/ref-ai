@@ -31,6 +31,9 @@ bincode = "1.3"
 # Async runtime utilities
 tokio = { version = "1", features = ["sync"] }
 
+# Parallel processing
+rayon = "1.10"
+
 # Cross-platform data directory
 dirs = "5"
 

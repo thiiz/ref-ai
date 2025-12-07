@@ -1,14 +1,16 @@
 use crate::models::{ImageRecord, IndexProgress, IndexStats, SearchResult};
 use crate::state::AppState;
 use crate::utils::{
-    calculate_cosine_similarity, generate_id, is_image_file,
-    save_db_to_disk, save_folders_to_disk,
+    calculate_cosine_similarity, generate_id, is_image_file, save_db_to_disk, save_folders_to_disk,
 };
+use rayon::prelude::*;
 use std::path::Path;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Arc;
 use tauri::{AppHandle, Emitter, State};
 use walkdir::WalkDir;
 
-/// Index all images in a folder
+/// Index all images in a folder with parallel processing
 #[tauri::command]
 pub async fn index_folder(
     path: String,
@@ -21,12 +23,13 @@ pub async fn index_folder(
         return Err(format!("Invalid folder path: {}", path));
     }
 
-    // Collect all image files
+    // Collect all image files in parallel
     let image_files: Vec<_> = WalkDir::new(&path)
         .follow_links(true)
         .into_iter()
         .filter_map(|e| e.ok())
         .filter(|e| e.file_type().is_file() && is_image_file(e.path()))
+        .map(|e| e.path().to_string_lossy().to_string())
         .collect();
 
     let total = image_files.len();
@@ -50,7 +53,7 @@ pub async fn index_folder(
         let indexed_paths = state.indexed_paths.lock().unwrap();
         image_files
             .into_iter()
-            .filter(|e| !indexed_paths.contains(&e.path().to_string_lossy().to_string()))
+            .filter(|p| !indexed_paths.contains(p))
             .collect()
     };
 
@@ -68,16 +71,14 @@ pub async fn index_folder(
         return Ok(0);
     }
 
-    // Process in batches
-    let batch_size = 8;
-    let mut processed = 0;
+    // Optimized batch size for better throughput
+    let batch_size = 32;
+    let processed = Arc::new(AtomicUsize::new(0));
+    let save_interval = 100; // Save checkpoint every N images
 
+    // Process batches
     for batch in new_files.chunks(batch_size) {
-        // Get image paths for this batch
-        let batch_paths: Vec<String> = batch
-            .iter()
-            .map(|e| e.path().to_string_lossy().to_string())
-            .collect();
+        let batch_paths: Vec<String> = batch.to_vec();
 
         // Generate embeddings for batch
         let embeddings = {
@@ -91,37 +92,48 @@ pub async fn index_folder(
             }
         };
 
+        // Create records in parallel
+        let records: Vec<ImageRecord> = batch_paths
+            .par_iter()
+            .zip(embeddings.par_iter())
+            .map(|(path, embedding)| ImageRecord {
+                id: generate_id(path),
+                path: path.clone(),
+                embedding: embedding.clone(),
+            })
+            .collect();
+
         // Store results
         {
             let mut db = state.db.lock().unwrap();
             let mut indexed_paths = state.indexed_paths.lock().unwrap();
 
-            for (path, embedding) in batch_paths.iter().zip(embeddings.iter()) {
-                let record = ImageRecord {
-                    id: generate_id(path),
-                    path: path.clone(),
-                    embedding: embedding.clone(),
-                };
-
-                indexed_paths.insert(path.clone());
+            for record in records {
+                indexed_paths.insert(record.path.clone());
                 db.push(record);
             }
         }
 
-        processed += batch.len();
+        let current = processed.fetch_add(batch.len(), Ordering::SeqCst) + batch.len();
 
         // Emit progress
         let _ = app.emit(
             "index-progress",
             IndexProgress {
-                current: processed,
+                current,
                 total: new_count,
-                message: format!("Indexing: {}/{}", processed, new_count),
+                message: format!("Indexing: {}/{}", current, new_count),
             },
         );
+
+        // Incremental save to avoid data loss
+        if current % save_interval == 0 {
+            let db = state.db.lock().unwrap();
+            let _ = save_db_to_disk(&db);
+        }
     }
 
-    // Save to disk
+    // Final save to disk
     {
         let db = state.db.lock().unwrap();
         save_db_to_disk(&db)?;
@@ -132,17 +144,19 @@ pub async fn index_folder(
     let folders = state.get_indexed_folders();
     save_folders_to_disk(&folders)?;
 
+    let final_count = processed.load(Ordering::SeqCst);
+
     // Final progress
     let _ = app.emit(
         "index-progress",
         IndexProgress {
             current: new_count,
             total: new_count,
-            message: format!("Indexed {} new images!", processed),
+            message: format!("Indexed {} new images!", final_count),
         },
     );
 
-    Ok(processed)
+    Ok(final_count)
 }
 
 /// Search images by text query

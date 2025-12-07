@@ -911,6 +911,7 @@ dependencies = [
  "bincode",
  "dirs 5.0.1",
  "fastembed",
+ "rayon",
  "serde",
  "serde_json",
  "tauri",
