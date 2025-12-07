@@ -1,5 +1,6 @@
 import { useState, useCallback, useRef, useEffect } from 'react'
 import { open } from '@tauri-apps/plugin-dialog'
+import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow'
 import { Search, Image, X, Loader2, Sparkles, Upload } from 'lucide-react'
 
 interface SearchBarProps {
@@ -9,6 +10,14 @@ interface SearchBarProps {
     onClear: () => void
     isSearching: boolean
     disabled?: boolean
+}
+
+// Supported image extensions
+const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp']
+
+function isImageFile(path: string): boolean {
+    const ext = path.split('.').pop()?.toLowerCase() || ''
+    return IMAGE_EXTENSIONS.includes(ext)
 }
 
 export function SearchBar({
@@ -23,7 +32,38 @@ export function SearchBar({
     const [referenceImage, setReferenceImage] = useState<string | null>(null)
     const [isDragging, setIsDragging] = useState(false)
     const debounceRef = useRef<NodeJS.Timeout | null>(null)
-    const dragCounterRef = useRef(0)
+
+    // Listen for Tauri file drop events
+    useEffect(() => {
+        const webview = getCurrentWebviewWindow()
+
+        const unlistenPromise = webview.onDragDropEvent((event) => {
+            console.log('Drag drop event:', event.payload.type, event.payload)
+
+            if (
+                event.payload.type === 'over' ||
+                event.payload.type === 'enter'
+            ) {
+                setIsDragging(true)
+            } else if (event.payload.type === 'drop') {
+                setIsDragging(false)
+                // Get the first dropped image file
+                const paths = event.payload.paths
+                console.log('Dropped paths:', paths)
+                const imagePath = paths.find((p) => isImageFile(p))
+                console.log('Image path found:', imagePath)
+                if (imagePath) {
+                    setReferenceImage(imagePath)
+                }
+            } else if (event.payload.type === 'leave') {
+                setIsDragging(false)
+            }
+        })
+
+        return () => {
+            unlistenPromise.then((unlisten) => unlisten())
+        }
+    }, [])
 
     // Debounced text search
     const isFirstRender = useRef(true)
@@ -67,7 +107,7 @@ export function SearchBar({
                 filters: [
                     {
                         name: 'Images',
-                        extensions: ['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp']
+                        extensions: IMAGE_EXTENSIONS
                     }
                 ],
                 multiple: false,
@@ -92,58 +132,9 @@ export function SearchBar({
         onClear()
     }, [onClear])
 
-    // Drag and drop handlers
-    const handleDragEnter = useCallback((e: React.DragEvent) => {
-        e.preventDefault()
-        e.stopPropagation()
-        dragCounterRef.current++
-        if (e.dataTransfer.types.includes('Files')) {
-            setIsDragging(true)
-        }
-    }, [])
-
-    const handleDragLeave = useCallback((e: React.DragEvent) => {
-        e.preventDefault()
-        e.stopPropagation()
-        dragCounterRef.current--
-        if (dragCounterRef.current === 0) {
-            setIsDragging(false)
-        }
-    }, [])
-
-    const handleDragOver = useCallback((e: React.DragEvent) => {
-        e.preventDefault()
-        e.stopPropagation()
-    }, [])
-
-    const handleDrop = useCallback((e: React.DragEvent) => {
-        e.preventDefault()
-        e.stopPropagation()
-        setIsDragging(false)
-        dragCounterRef.current = 0
-
-        const files = Array.from(e.dataTransfer.files)
-        const imageFile = files.find((file) =>
-            /\.(jpg|jpeg|png|webp|gif|bmp)$/i.test(file.name)
-        )
-
-        if (imageFile) {
-            // Use the file path from the dropped file
-            // Note: In Tauri, we can access the path property
-            const filePath = (imageFile as File & { path?: string }).path
-            if (filePath) {
-                setReferenceImage(filePath)
-            }
-        }
-    }, [])
-
     return (
         <div
             className={`space-y-3 relative transition-all duration-200 ${isDragging ? 'ring-2 ring-violet-500 ring-offset-2 ring-offset-zinc-950 rounded-2xl' : ''}`}
-            onDragEnter={handleDragEnter}
-            onDragLeave={handleDragLeave}
-            onDragOver={handleDragOver}
-            onDrop={handleDrop}
         >
             {/* Drag overlay */}
             {isDragging && (
