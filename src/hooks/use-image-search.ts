@@ -25,6 +25,21 @@ export function useImageSearch() {
     const [searchResults, setSearchResults] = useState<SearchResult[]>([])
     const [isSearching, setIsSearching] = useState(false)
     const [error, setError] = useState<string | null>(null)
+    const [isModelReady, setIsModelReady] = useState(false)
+
+    // Check if model is ready on mount
+    useEffect(() => {
+        const checkReady = async () => {
+            try {
+                const ready = await invoke<boolean>('check_model_ready')
+                setIsModelReady(ready)
+            } catch {
+                // If command fails, model is still loading
+                setIsModelReady(false)
+            }
+        }
+        checkReady()
+    }, [])
 
     // Listen for progress events
     useEffect(() => {
@@ -174,6 +189,7 @@ export function useImageSearch() {
         // State
         isIndexing,
         isSearching,
+        isModelReady,
         progress,
         stats,
         searchResults,

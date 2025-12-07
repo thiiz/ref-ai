@@ -1,12 +1,18 @@
 import { useState, useCallback } from 'react'
 import { useImageSearch } from '@/hooks/use-image-search'
-import { SetupView, SearchBar, Gallery } from '@/components/design-finder'
+import {
+    SetupView,
+    SearchBar,
+    Gallery,
+    ModelLoadingOverlay
+} from '@/components/design-finder'
 import { Sparkles, Settings } from 'lucide-react'
 
 export function HomePage() {
     const {
         isIndexing,
         isSearching,
+        isModelReady,
         progress,
         stats,
         searchResults,
@@ -53,6 +59,11 @@ export function HomePage() {
     }, [clearResults])
 
     const hasImages = stats && stats.total_images > 0
+
+    // Show loading overlay while model is initializing
+    if (!isModelReady) {
+        return <ModelLoadingOverlay />
+    }
 
     return (
         <div className="min-h-screen bg-zinc-950 text-white">

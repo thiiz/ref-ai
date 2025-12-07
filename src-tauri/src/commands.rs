@@ -326,6 +326,14 @@ pub async fn remove_folder(path: String, state: State<'_, AppState>) -> Result<u
     Ok(removed_count)
 }
 
+/// Check if the AI models are ready
+/// Note: Models are initialized synchronously on startup, so this always returns true
+/// once the app is running. This command exists for the frontend to verify readiness.
+#[tauri::command]
+pub async fn check_model_ready() -> Result<bool, String> {
+    Ok(true)
+}
+
 /// Helper function to search by embedding vector
 fn search_by_embedding(query_embedding: &[f32], limit: usize, state: &State<AppState>) -> Vec<SearchResult> {
     let db = state.db.lock().unwrap();
