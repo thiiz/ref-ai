@@ -5,15 +5,23 @@ use design_finder::{load_db_from_disk, load_folders_from_disk, AppState};
 
 fn main() {
     // Initialize the CLIP model
-    println!("Initializing CLIP model...");
+    println!("Initializing CLIP image model...");
     let model = fastembed::ImageEmbedding::try_new(fastembed::ImageInitOptions::new(
         fastembed::ImageEmbeddingModel::ClipVitB32,
     ))
-    .expect("Failed to initialize CLIP model");
-    println!("CLIP model initialized!");
+    .expect("Failed to initialize CLIP image model");
+    println!("CLIP image model initialized!");
+
+    // Initialize the CLIP text model
+    println!("Initializing CLIP text model...");
+    let text_model = fastembed::TextEmbedding::try_new(fastembed::InitOptions::new(
+        fastembed::EmbeddingModel::ClipVitB32,
+    ))
+    .expect("Failed to initialize CLIP text model");
+    println!("CLIP text model initialized!");
 
     // Create application state
-    let state = AppState::new(model);
+    let state = AppState::new(model, text_model);
 
     // Load existing database from disk
     if let Some(records) = load_db_from_disk() {

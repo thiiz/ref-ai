@@ -1,5 +1,5 @@
 use crate::models::ImageRecord;
-use fastembed::ImageEmbedding;
+use fastembed::{ImageEmbedding, TextEmbedding};
 use std::collections::HashSet;
 use std::sync::Mutex;
 
@@ -10,6 +10,8 @@ pub struct AppState {
     pub db: Mutex<Vec<ImageRecord>>,
     /// CLIP model for generating embeddings
     pub model: Mutex<ImageEmbedding>,
+    /// CLIP model for generating text embeddings
+    pub text_model: Mutex<TextEmbedding>,
     /// Set of already indexed file paths to avoid duplicates
     pub indexed_paths: Mutex<HashSet<String>>,
     /// Set of indexed folder roots
@@ -18,10 +20,11 @@ pub struct AppState {
 
 impl AppState {
     /// Create a new AppState with initialized model and empty database
-    pub fn new(model: ImageEmbedding) -> Self {
+    pub fn new(model: ImageEmbedding, text_model: TextEmbedding) -> Self {
         Self {
             db: Mutex::new(Vec::new()),
             model: Mutex::new(model),
+            text_model: Mutex::new(text_model),
             indexed_paths: Mutex::new(HashSet::new()),
             indexed_folders: Mutex::new(HashSet::new()),
         }

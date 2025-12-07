@@ -160,7 +160,7 @@ pub async fn search_by_text(
 
     // Generate text embedding
     let query_embedding = {
-        let mut model = state.model.lock().unwrap();
+        let mut model = state.text_model.lock().unwrap();
         model
             .embed(vec![query], None)
             .map_err(|e| format!("Failed to embed query: {}", e))?
@@ -219,7 +219,7 @@ pub async fn search_hybrid(
     // Generate text embedding if provided
     if let Some(ref query) = text {
         if !query.trim().is_empty() {
-            let mut model = state.model.lock().unwrap();
+            let mut model = state.text_model.lock().unwrap();
             if let Ok(mut emb) = model.embed(vec![query.clone()], None) {
                 if let Some(e) = emb.pop() {
                     embeddings.push(e);
