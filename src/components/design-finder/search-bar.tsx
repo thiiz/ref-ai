@@ -1,6 +1,6 @@
 import { useState, useCallback, useRef, useEffect } from 'react'
 import { open } from '@tauri-apps/plugin-dialog'
-import { Search, Image, X, Loader2, Sparkles } from 'lucide-react'
+import { Search, Image, X, Loader2, Sparkles, Upload } from 'lucide-react'
 
 interface SearchBarProps {
     onSearchText: (query: string) => Promise<void>
@@ -21,7 +21,9 @@ export function SearchBar({
 }: SearchBarProps) {
     const [query, setQuery] = useState('')
     const [referenceImage, setReferenceImage] = useState<string | null>(null)
+    const [isDragging, setIsDragging] = useState(false)
     const debounceRef = useRef<NodeJS.Timeout | null>(null)
+    const dragCounterRef = useRef(0)
 
     // Debounced text search
     const isFirstRender = useRef(true)
@@ -90,8 +92,71 @@ export function SearchBar({
         onClear()
     }, [onClear])
 
+    // Drag and drop handlers
+    const handleDragEnter = useCallback((e: React.DragEvent) => {
+        e.preventDefault()
+        e.stopPropagation()
+        dragCounterRef.current++
+        if (e.dataTransfer.types.includes('Files')) {
+            setIsDragging(true)
+        }
+    }, [])
+
+    const handleDragLeave = useCallback((e: React.DragEvent) => {
+        e.preventDefault()
+        e.stopPropagation()
+        dragCounterRef.current--
+        if (dragCounterRef.current === 0) {
+            setIsDragging(false)
+        }
+    }, [])
+
+    const handleDragOver = useCallback((e: React.DragEvent) => {
+        e.preventDefault()
+        e.stopPropagation()
+    }, [])
+
+    const handleDrop = useCallback((e: React.DragEvent) => {
+        e.preventDefault()
+        e.stopPropagation()
+        setIsDragging(false)
+        dragCounterRef.current = 0
+
+        const files = Array.from(e.dataTransfer.files)
+        const imageFile = files.find((file) =>
+            /\.(jpg|jpeg|png|webp|gif|bmp)$/i.test(file.name)
+        )
+
+        if (imageFile) {
+            // Use the file path from the dropped file
+            // Note: In Tauri, we can access the path property
+            const filePath = (imageFile as File & { path?: string }).path
+            if (filePath) {
+                setReferenceImage(filePath)
+            }
+        }
+    }, [])
+
     return (
-        <div className="space-y-3">
+        <div
+            className={`space-y-3 relative transition-all duration-200 ${isDragging ? 'ring-2 ring-violet-500 ring-offset-2 ring-offset-zinc-950 rounded-2xl' : ''}`}
+            onDragEnter={handleDragEnter}
+            onDragLeave={handleDragLeave}
+            onDragOver={handleDragOver}
+            onDrop={handleDrop}
+        >
+            {/* Drag overlay */}
+            {isDragging && (
+                <div className="absolute inset-0 z-10 flex items-center justify-center bg-violet-500/10 border-2 border-dashed border-violet-500 rounded-2xl backdrop-blur-sm">
+                    <div className="flex flex-col items-center gap-2 text-violet-400">
+                        <Upload className="w-8 h-8" />
+                        <span className="text-sm font-medium">
+                            Drop image to search
+                        </span>
+                    </div>
+                </div>
+            )}
+
             {/* Text search input */}
             <div className="relative">
                 <div className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400">
