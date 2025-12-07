@@ -1,10 +1,7 @@
 // Prevents additional console window on Windows in release, DO NOT REMOVE!!
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use design_finder::{
-    clear_index, get_index_stats, index_folder, load_db_from_disk, load_folders_from_disk,
-    search_by_image, search_by_text, search_hybrid, AppState,
-};
+use design_finder::{load_db_from_disk, load_folders_from_disk, AppState};
 
 fn main() {
     // Initialize the CLIP model
@@ -38,12 +35,12 @@ fn main() {
         .plugin(tauri_plugin_fs::init())
         .manage(state)
         .invoke_handler(tauri::generate_handler![
-            index_folder,
-            search_by_text,
-            search_by_image,
-            search_hybrid,
-            get_index_stats,
-            clear_index,
+            design_finder::index_folder,
+            design_finder::search_by_text,
+            design_finder::search_by_image,
+            design_finder::search_hybrid,
+            design_finder::get_index_stats,
+            design_finder::clear_index,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

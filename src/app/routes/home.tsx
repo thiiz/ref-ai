@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useCallback } from 'react'
 import { useImageSearch } from '@/hooks/use-image-search'
 import { SetupView, SearchBar, Gallery } from '@/components/design-finder'
 import { Sparkles, Settings } from 'lucide-react'
@@ -16,31 +16,40 @@ export function HomePage() {
         searchByImage,
         searchHybrid,
         clearIndex,
-        clearResults,
+        clearResults
     } = useImageSearch()
 
     const [showSettings, setShowSettings] = useState(false)
     const [hasSearched, setHasSearched] = useState(false)
 
-    const handleSearchText = async (query: string) => {
-        setHasSearched(true)
-        await searchByText(query)
-    }
+    const handleSearchText = useCallback(
+        async (query: string) => {
+            setHasSearched(true)
+            await searchByText(query)
+        },
+        [searchByText]
+    )
 
-    const handleSearchImage = async (path: string) => {
-        setHasSearched(true)
-        await searchByImage(path)
-    }
+    const handleSearchImage = useCallback(
+        async (path: string) => {
+            setHasSearched(true)
+            await searchByImage(path)
+        },
+        [searchByImage]
+    )
 
-    const handleSearchHybrid = async (text?: string, imagePath?: string) => {
-        setHasSearched(true)
-        await searchHybrid(text, imagePath)
-    }
+    const handleSearchHybrid = useCallback(
+        async (text?: string, imagePath?: string) => {
+            setHasSearched(true)
+            await searchHybrid(text, imagePath)
+        },
+        [searchHybrid]
+    )
 
-    const handleClearResults = () => {
+    const handleClearResults = useCallback(() => {
         setHasSearched(false)
         clearResults()
-    }
+    }, [clearResults])
 
     const hasImages = stats && stats.total_images > 0
 
@@ -58,7 +67,9 @@ export function HomePage() {
                                 <h1 className="text-xl font-bold bg-gradient-to-r from-violet-400 to-fuchsia-400 bg-clip-text text-transparent">
                                     Design Finder
                                 </h1>
-                                <p className="text-xs text-zinc-500">Semantic Image Search</p>
+                                <p className="text-xs text-zinc-500">
+                                    Semantic Image Search
+                                </p>
                             </div>
                         </div>
 
@@ -126,7 +137,8 @@ export function HomePage() {
                             Welcome to Design Finder
                         </h2>
                         <p className="text-zinc-400 max-w-md mb-6">
-                            Index your image folders and search using natural language descriptions or reference images.
+                            Index your image folders and search using natural
+                            language descriptions or reference images.
                         </p>
                     </div>
                 )}
