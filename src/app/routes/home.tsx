@@ -16,6 +16,7 @@ export function HomePage() {
         searchByImage,
         searchHybrid,
         clearIndex,
+        removeFolder,
         clearResults
     } = useImageSearch()
 
@@ -93,6 +94,7 @@ export function HomePage() {
                             progress={progress}
                             onIndexFolder={indexFolder}
                             onClearIndex={clearIndex}
+                            onRemoveFolder={removeFolder}
                         />
                     </div>
                 )}

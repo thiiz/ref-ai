@@ -52,4 +52,34 @@ impl AppState {
         let folders = self.indexed_folders.lock().unwrap();
         folders.iter().cloned().collect()
     }
+
+    /// Remove a folder from the indexed folders set
+    pub fn remove_indexed_folder(&self, folder: &str) {
+        let mut folders = self.indexed_folders.lock().unwrap();
+        folders.remove(folder);
+    }
+
+    /// Remove all records that match a folder path prefix
+    /// Returns the number of records removed
+    pub fn remove_records_by_folder(&self, folder: &str) -> usize {
+        let mut db = self.db.lock().unwrap();
+        let mut paths = self.indexed_paths.lock().unwrap();
+
+        let original_len = db.len();
+
+        // Normalize folder path for comparison
+        let folder_normalized = folder.replace('\\', "/");
+
+        // Filter out records that start with this folder
+        db.retain(|record| {
+            let path_normalized = record.path.replace('\\', "/");
+            let should_keep = !path_normalized.starts_with(&folder_normalized);
+            if !should_keep {
+                paths.remove(&record.path);
+            }
+            should_keep
+        });
+
+        original_len - db.len()
+    }
 }

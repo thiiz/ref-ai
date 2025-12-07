@@ -305,6 +305,27 @@ pub async fn clear_index(state: State<'_, AppState>) -> Result<(), String> {
     Ok(())
 }
 
+/// Remove a specific folder from the index
+#[tauri::command]
+pub async fn remove_folder(path: String, state: State<'_, AppState>) -> Result<usize, String> {
+    // Remove records from database
+    let removed_count = state.remove_records_by_folder(&path);
+
+    // Remove folder from indexed folders
+    state.remove_indexed_folder(&path);
+
+    // Save updated data to disk
+    {
+        let db = state.db.lock().unwrap();
+        save_db_to_disk(&db)?;
+    }
+
+    let folders = state.get_indexed_folders();
+    save_folders_to_disk(&folders)?;
+
+    Ok(removed_count)
+}
+
 /// Helper function to search by embedding vector
 fn search_by_embedding(query_embedding: &[f32], limit: usize, state: &State<AppState>) -> Vec<SearchResult> {
     let db = state.db.lock().unwrap();
