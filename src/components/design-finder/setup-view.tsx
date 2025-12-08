@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react'
-import { open } from '@tauri-apps/plugin-dialog'
+import { open, ask } from '@tauri-apps/plugin-dialog'
 import {
     FolderOpen,
     Loader2,
@@ -32,11 +32,17 @@ export function SetupView({
 
     const handleRemoveFolder = useCallback(
         async (folder: string) => {
-            if (
-                window.confirm(
-                    `Remove "${folder.split(/[/\\]/).pop()}" from index?`
-                )
-            ) {
+            const confirmed = await ask(
+                `Remove "${folder.split(/[/\\]/).pop()}" from index?`,
+                {
+                    title: 'Remove Folder',
+                    kind: 'warning',
+                    okLabel: 'Remove',
+                    cancelLabel: 'Cancel'
+                }
+            )
+
+            if (confirmed) {
                 setRemovingFolder(folder)
                 try {
                     await onRemoveFolder(folder)
@@ -65,9 +71,17 @@ export function SetupView({
     }, [onIndexFolder])
 
     const handleClearIndex = useCallback(async () => {
-        if (
-            window.confirm('Are you sure you want to clear the entire index?')
-        ) {
+        const confirmed = await ask(
+            'Are you sure you want to clear the entire index?',
+            {
+                title: 'Clear Index',
+                kind: 'warning',
+                okLabel: 'Clear All',
+                cancelLabel: 'Cancel'
+            }
+        )
+
+        if (confirmed) {
             await onClearIndex()
         }
     }, [onClearIndex])
