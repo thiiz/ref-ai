@@ -1,7 +1,6 @@
 import { useEffect, useCallback, useState } from 'react'
 import { convertFileSrc, invoke } from '@tauri-apps/api/core'
 import { X, FolderOpen, Copy, ExternalLink, Check } from 'lucide-react'
-import { cn } from '@/lib/utils'
 
 interface ImageModalProps {
     path: string

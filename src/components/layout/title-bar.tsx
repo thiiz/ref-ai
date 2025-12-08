@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react'
 import { getCurrentWindow } from '@tauri-apps/api/window'
 import { Minus, Square, X, Copy } from 'lucide-react'
-import { cn } from '@/lib/utils'
 
 export function TitleBar() {
     const [isMaximized, setIsMaximized] = useState(false)
