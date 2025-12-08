@@ -14,6 +14,8 @@ interface SidebarProps {
     stats: IndexStats | null
     isIndexing: boolean
     progress: IndexProgress | null
+    selectedFolder: string | null
+    onSelectFolder: (folder: string | null) => void
     onIndexFolder: (path: string) => Promise<void>
     onClearIndex: () => Promise<void>
     onRemoveFolder: (path: string) => Promise<void>
@@ -24,6 +26,8 @@ export function Sidebar({
     stats,
     isIndexing,
     progress,
+    selectedFolder,
+    onSelectFolder,
     onIndexFolder,
     onClearIndex,
     onRemoveFolder,
@@ -109,7 +113,15 @@ export function Sidebar({
                         Library
                     </h3>
                     <nav className="space-y-0.5">
-                        <button className="w-full flex items-center gap-2 px-2 py-1.5 text-sm font-medium rounded-md bg-sidebar-accent text-sidebar-accent-foreground transition-colors">
+                        <button
+                            onClick={() => onSelectFolder(null)}
+                            className={cn(
+                                'w-full flex items-center gap-2 px-2 py-1.5 text-sm font-medium rounded-md transition-colors',
+                                selectedFolder === null
+                                    ? 'bg-sidebar-accent text-sidebar-accent-foreground'
+                                    : 'text-muted-foreground hover:text-foreground hover:bg-sidebar-accent/50'
+                            )}
+                        >
                             <Layers className="w-4 h-4" />
                             All Images
                             <span className="ml-auto text-xs text-muted-foreground">
@@ -151,7 +163,13 @@ export function Sidebar({
                         {stats?.indexed_folders.map((folder, i) => (
                             <div
                                 key={i}
-                                className="group flex items-center gap-2 px-2 py-1.5 text-sm rounded-md hover:bg-sidebar-accent/50 text-sidebar-foreground/80 hover:text-sidebar-foreground transition-colors"
+                                onClick={() => onSelectFolder(folder)}
+                                className={cn(
+                                    'group flex items-center gap-2 px-2 py-1.5 text-sm rounded-md transition-colors cursor-pointer',
+                                    selectedFolder === folder
+                                        ? 'bg-sidebar-accent text-sidebar-accent-foreground'
+                                        : 'text-sidebar-foreground/80 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground'
+                                )}
                             >
                                 <FolderOpen className="w-4 h-4 text-muted-foreground" />
                                 <span

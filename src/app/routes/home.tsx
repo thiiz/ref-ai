@@ -18,6 +18,8 @@ export function HomePage() {
         stats,
         searchResults,
         error,
+        selectedFolder,
+        setSelectedFolder,
         indexFolder,
         searchByText,
         searchByImage,
@@ -72,6 +74,8 @@ export function HomePage() {
                     stats={stats}
                     isIndexing={isIndexing}
                     progress={progress}
+                    selectedFolder={selectedFolder}
+                    onSelectFolder={setSelectedFolder}
                     onIndexFolder={indexFolder}
                     onClearIndex={clearIndex}
                     onRemoveFolder={removeFolder}

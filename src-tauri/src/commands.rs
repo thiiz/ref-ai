@@ -211,6 +211,7 @@ pub async fn index_folder(
 pub async fn search_by_text(
     query: String,
     limit: Option<usize>,
+    folder_filter: Option<String>,
     state: State<'_, AppState>,
 ) -> Result<Vec<SearchResult>, String> {
     let limit = limit.unwrap_or(50);
@@ -231,7 +232,7 @@ pub async fn search_by_text(
     };
 
     // Search in database
-    let results = search_by_embedding(&query_embedding, limit, &state);
+    let results = search_by_embedding(&query_embedding, limit, folder_filter.as_ref(), &state);
 
     Ok(results)
 }
@@ -241,6 +242,7 @@ pub async fn search_by_text(
 pub async fn search_by_image(
     image_path: String,
     limit: Option<usize>,
+    folder_filter: Option<String>,
     state: State<'_, AppState>,
 ) -> Result<Vec<SearchResult>, String> {
     let limit = limit.unwrap_or(50);
@@ -262,7 +264,7 @@ pub async fn search_by_image(
     };
 
     // Search in database
-    let results = search_by_embedding(&query_embedding, limit, &state);
+    let results = search_by_embedding(&query_embedding, limit, folder_filter.as_ref(), &state);
 
     Ok(results)
 }
@@ -273,6 +275,7 @@ pub async fn search_hybrid(
     text: Option<String>,
     image_path: Option<String>,
     limit: Option<usize>,
+    folder_filter: Option<String>,
     state: State<'_, AppState>,
 ) -> Result<Vec<SearchResult>, String> {
     let limit = limit.unwrap_or(50);
@@ -327,7 +330,7 @@ pub async fn search_hybrid(
     }
 
     // Search with combined embedding
-    let results = search_by_embedding(&combined, limit, &state);
+    let results = search_by_embedding(&combined, limit, folder_filter.as_ref(), &state);
 
     Ok(results)
 }
@@ -477,11 +480,23 @@ pub async fn open_file(path: String) -> Result<(), String> {
 }
 
 /// Helper function to search by embedding vector
-fn search_by_embedding(query_embedding: &[f32], limit: usize, state: &State<AppState>) -> Vec<SearchResult> {
+fn search_by_embedding(
+    query_embedding: &[f32],
+    limit: usize,
+    folder_filter: Option<&String>,
+    state: &State<AppState>,
+) -> Vec<SearchResult> {
     let db = state.db.lock().unwrap();
 
     let mut results: Vec<SearchResult> = db
         .iter()
+        .filter(|record| {
+            if let Some(filter) = folder_filter {
+                record.path.starts_with(filter)
+            } else {
+                true
+            }
+        })
         .map(|record| {
             let score = calculate_cosine_similarity(query_embedding, &record.embedding);
             SearchResult {
