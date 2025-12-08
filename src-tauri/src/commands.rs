@@ -74,7 +74,7 @@ pub async fn index_folder(
     // Optimized batch size for better throughput
     let batch_size = 32;
     let processed = Arc::new(AtomicUsize::new(0));
-    let save_interval = 100; // Save checkpoint every N images
+
 
     // Process batches
     for batch in new_files.chunks(batch_size) {
@@ -126,11 +126,7 @@ pub async fn index_folder(
             },
         );
 
-        // Incremental save to avoid data loss
-        if current % save_interval == 0 {
-            let db = state.db.lock().unwrap();
-            let _ = save_db_to_disk(&db);
-        }
+
     }
 
     // Final save to disk

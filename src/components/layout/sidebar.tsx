@@ -3,6 +3,12 @@ import { FolderOpen, Layers, Plus, X, Loader2 } from 'lucide-react'
 import { IndexStats, IndexProgress } from '@/hooks/use-image-search'
 import { ask, open } from '@tauri-apps/plugin-dialog'
 import { cn } from '@/lib/utils'
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipProvider,
+    TooltipTrigger
+} from '@/components/ui/tooltip'
 
 interface SidebarProps {
     stats: IndexStats | null
@@ -50,6 +56,8 @@ export function Sidebar({
     )
 
     const handleSelectFolder = useCallback(async () => {
+        if (isIndexing) return
+
         try {
             const selected = await open({
                 directory: true,
@@ -117,14 +125,26 @@ export function Sidebar({
                         <h3 className="text-[11px] font-medium text-muted-foreground uppercase tracking-wider">
                             Folders
                         </h3>
-                        <button
-                            onClick={handleSelectFolder}
-                            disabled={isIndexing}
-                            className="text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
-                            title="Add Folder"
-                        >
-                            <Plus className="w-3.5 h-3.5" />
-                        </button>
+                        <TooltipProvider>
+                            <Tooltip>
+                                <TooltipTrigger asChild>
+                                    <span tabIndex={isIndexing ? 0 : -1}>
+                                        <button
+                                            onClick={handleSelectFolder}
+                                            disabled={isIndexing}
+                                            className="text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
+                                        >
+                                            <Plus className="w-3.5 h-3.5" />
+                                        </button>
+                                    </span>
+                                </TooltipTrigger>
+                                <TooltipContent>
+                                    {isIndexing
+                                        ? 'Indexing in progress...'
+                                        : 'Add Folder'}
+                                </TooltipContent>
+                            </Tooltip>
+                        </TooltipProvider>
                     </div>
 
                     <div className="space-y-0.5">
@@ -167,9 +187,12 @@ export function Sidebar({
                                 </p>
                                 <button
                                     onClick={handleSelectFolder}
-                                    className="text-xs text-primary hover:underline"
+                                    disabled={isIndexing}
+                                    className="text-xs text-primary hover:underline disabled:opacity-50 disabled:no-underline disabled:cursor-not-allowed"
                                 >
-                                    Add your first folder
+                                    {isIndexing
+                                        ? 'Indexing in progress...'
+                                        : 'Add your first folder'}
                                 </button>
                             </div>
                         )}
