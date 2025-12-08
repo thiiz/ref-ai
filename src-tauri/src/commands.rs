@@ -348,6 +348,81 @@ pub async fn check_model_ready() -> Result<bool, String> {
     Ok(true)
 }
 
+/// Show file in the system file explorer
+#[tauri::command]
+pub async fn show_in_folder(path: String) -> Result<(), String> {
+    let file_path = Path::new(&path);
+    
+    if !file_path.exists() {
+        return Err(format!("File not found: {}", path));
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        std::process::Command::new("explorer")
+            .args(["/select,", &path])
+            .spawn()
+            .map_err(|e| format!("Failed to open explorer: {}", e))?;
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        std::process::Command::new("open")
+            .args(["-R", &path])
+            .spawn()
+            .map_err(|e| format!("Failed to open Finder: {}", e))?;
+    }
+
+    #[cfg(target_os = "linux")]
+    {
+        // Try to get parent directory and open it
+        if let Some(parent) = file_path.parent() {
+            std::process::Command::new("xdg-open")
+                .arg(parent)
+                .spawn()
+                .map_err(|e| format!("Failed to open file manager: {}", e))?;
+        }
+    }
+
+    Ok(())
+}
+
+/// Open file with the default system application
+#[tauri::command]
+pub async fn open_file(path: String) -> Result<(), String> {
+    let file_path = Path::new(&path);
+    
+    if !file_path.exists() {
+        return Err(format!("File not found: {}", path));
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        std::process::Command::new("cmd")
+            .args(["/C", "start", "", &path])
+            .spawn()
+            .map_err(|e| format!("Failed to open file: {}", e))?;
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        std::process::Command::new("open")
+            .arg(&path)
+            .spawn()
+            .map_err(|e| format!("Failed to open file: {}", e))?;
+    }
+
+    #[cfg(target_os = "linux")]
+    {
+        std::process::Command::new("xdg-open")
+            .arg(&path)
+            .spawn()
+            .map_err(|e| format!("Failed to open file: {}", e))?;
+    }
+
+    Ok(())
+}
+
 /// Helper function to search by embedding vector
 fn search_by_embedding(query_embedding: &[f32], limit: usize, state: &State<AppState>) -> Vec<SearchResult> {
     let db = state.db.lock().unwrap();

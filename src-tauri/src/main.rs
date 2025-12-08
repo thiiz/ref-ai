@@ -51,6 +51,8 @@ fn main() {
             design_finder::clear_index,
             design_finder::remove_folder,
             design_finder::check_model_ready,
+            design_finder::show_in_folder,
+            design_finder::open_file,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
