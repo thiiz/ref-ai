@@ -1,7 +1,7 @@
 {
   "build": {
     "beforeDevCommand": "bun dev",
-    "beforeBuildCommand": "bun build",
+    "beforeBuildCommand": "bun run build",
     "frontendDist": "../dist",
     "devUrl": "http://localhost:1420"
   },
@@ -16,10 +16,10 @@
       "icons/icon.ico"
     ]
   },
-  "productName": "Design Finder",
-  "mainBinaryName": "design-finder",
+  "productName": "RefAI",
+  "mainBinaryName": "ref-ai",
   "version": "0.1.0",
-  "identifier": "com.designfinder.app",
+  "identifier": "com.refai.app",
   "plugins": {},
   "app": {
     "security": {
