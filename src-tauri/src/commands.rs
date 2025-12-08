@@ -10,6 +10,56 @@ use std::sync::Arc;
 use tauri::{AppHandle, Emitter, State};
 use walkdir::WalkDir;
 
+/// Initialize AI models
+#[tauri::command]
+pub async fn initialize_models(app: AppHandle, state: State<'_, AppState>) -> Result<(), String> {
+    // Check if already initialized
+    {
+        let model = state.model.lock().unwrap();
+        let text_model = state.text_model.lock().unwrap();
+        if model.is_some() && text_model.is_some() {
+            return Ok(());
+        }
+    }
+
+    let _ = app.emit("model-status", "Initializing Image Model (this may download files)...");
+    
+    // Initialize Image Model
+    let image_model = tauri::async_runtime::spawn_blocking(|| {
+        fastembed::ImageEmbedding::try_new(fastembed::ImageInitOptions::new(
+            fastembed::ImageEmbeddingModel::ClipVitB32,
+        ))
+    })
+    .await
+    .map_err(|e| format!("Task join error: {}", e))?
+    .map_err(|e| format!("Failed to initialize image model: {}", e))?;
+
+    {
+        let mut model = state.model.lock().unwrap();
+        *model = Some(image_model);
+    }
+
+    let _ = app.emit("model-status", "Initializing Text Model...");
+
+    // Initialize Text Model
+    let text_model = tauri::async_runtime::spawn_blocking(|| {
+        fastembed::TextEmbedding::try_new(fastembed::InitOptions::new(
+            fastembed::EmbeddingModel::ClipVitB32,
+        ))
+    })
+    .await
+    .map_err(|e| format!("Task join error: {}", e))?
+    .map_err(|e| format!("Failed to initialize text model: {}", e))?;
+
+    {
+        let mut model = state.text_model.lock().unwrap();
+        *model = Some(text_model);
+    }
+
+    let _ = app.emit("model-status", "Ready");
+    Ok(())
+}
+
 /// Index all images in a folder with parallel processing
 #[tauri::command]
 pub async fn index_folder(
@@ -82,7 +132,8 @@ pub async fn index_folder(
 
         // Generate embeddings for batch
         let embeddings = {
-            let mut model = state.model.lock().unwrap();
+            let mut model_guard = state.model.lock().unwrap();
+            let model = model_guard.as_mut().ok_or("Image model not initialized")?;
             match model.embed(batch_paths.clone(), None) {
                 Ok(emb) => emb,
                 Err(e) => {
@@ -170,7 +221,8 @@ pub async fn search_by_text(
 
     // Generate text embedding
     let query_embedding = {
-        let mut model = state.text_model.lock().unwrap();
+        let mut model_guard = state.text_model.lock().unwrap();
+        let model = model_guard.as_mut().ok_or("Text model not initialized")?;
         model
             .embed(vec![query], None)
             .map_err(|e| format!("Failed to embed query: {}", e))?
@@ -200,7 +252,8 @@ pub async fn search_by_image(
 
     // Generate image embedding
     let query_embedding = {
-        let mut model = state.model.lock().unwrap();
+        let mut model_guard = state.model.lock().unwrap();
+        let model = model_guard.as_mut().ok_or("Image model not initialized")?;
         model
             .embed(vec![image_path], None)
             .map_err(|e| format!("Failed to embed image: {}", e))?
@@ -229,10 +282,12 @@ pub async fn search_hybrid(
     // Generate text embedding if provided
     if let Some(ref query) = text {
         if !query.trim().is_empty() {
-            let mut model = state.text_model.lock().unwrap();
-            if let Ok(mut emb) = model.embed(vec![query.clone()], None) {
-                if let Some(e) = emb.pop() {
-                    embeddings.push(e);
+            let mut model_guard = state.text_model.lock().unwrap();
+            if let Some(model) = model_guard.as_mut() {
+                if let Ok(mut emb) = model.embed(vec![query.clone()], None) {
+                    if let Some(e) = emb.pop() {
+                        embeddings.push(e);
+                    }
                 }
             }
         }
@@ -241,10 +296,12 @@ pub async fn search_hybrid(
     // Generate image embedding if provided
     if let Some(ref path) = image_path {
         if Path::new(path).exists() {
-            let mut model = state.model.lock().unwrap();
-            if let Ok(mut emb) = model.embed(vec![path.clone()], None) {
-                if let Some(e) = emb.pop() {
-                    embeddings.push(e);
+            let mut model_guard = state.model.lock().unwrap();
+            if let Some(model) = model_guard.as_mut() {
+                if let Ok(mut emb) = model.embed(vec![path.clone()], None) {
+                    if let Some(e) = emb.pop() {
+                        embeddings.push(e);
+                    }
                 }
             }
         }
@@ -337,11 +394,11 @@ pub async fn remove_folder(path: String, state: State<'_, AppState>) -> Result<u
 }
 
 /// Check if the AI models are ready
-/// Note: Models are initialized synchronously on startup, so this always returns true
-/// once the app is running. This command exists for the frontend to verify readiness.
 #[tauri::command]
-pub async fn check_model_ready() -> Result<bool, String> {
-    Ok(true)
+pub async fn check_model_ready(state: State<'_, AppState>) -> Result<bool, String> {
+    let model = state.model.lock().unwrap();
+    let text_model = state.text_model.lock().unwrap();
+    Ok(model.is_some() && text_model.is_some())
 }
 
 /// Show file in the system file explorer

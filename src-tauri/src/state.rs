@@ -9,9 +9,9 @@ pub struct AppState {
     /// Vector database holding all indexed images
     pub db: Mutex<Vec<ImageRecord>>,
     /// CLIP model for generating embeddings
-    pub model: Mutex<ImageEmbedding>,
+    pub model: Mutex<Option<ImageEmbedding>>,
     /// CLIP model for generating text embeddings
-    pub text_model: Mutex<TextEmbedding>,
+    pub text_model: Mutex<Option<TextEmbedding>>,
     /// Set of already indexed file paths to avoid duplicates
     pub indexed_paths: Mutex<HashSet<String>>,
     /// Set of indexed folder roots
@@ -19,12 +19,12 @@ pub struct AppState {
 }
 
 impl AppState {
-    /// Create a new AppState with initialized model and empty database
-    pub fn new(model: ImageEmbedding, text_model: TextEmbedding) -> Self {
+    /// Create a new AppState with empty models and database
+    pub fn new() -> Self {
         Self {
             db: Mutex::new(Vec::new()),
-            model: Mutex::new(model),
-            text_model: Mutex::new(text_model),
+            model: Mutex::new(None),
+            text_model: Mutex::new(None),
             indexed_paths: Mutex::new(HashSet::new()),
             indexed_folders: Mutex::new(HashSet::new()),
         }
