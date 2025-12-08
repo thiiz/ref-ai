@@ -72,7 +72,7 @@ pub async fn index_folder(
     }
 
     // Optimized batch size for better throughput
-    let batch_size = 32;
+    let batch_size = 8;
     let processed = Arc::new(AtomicUsize::new(0));
 
 
