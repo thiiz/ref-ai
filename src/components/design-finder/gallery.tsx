@@ -27,13 +27,13 @@ export function Gallery({ results, isSearching, hasSearched }: GalleryProps) {
     if (!hasSearched && results.length === 0) {
         return (
             <div className="flex flex-col items-center justify-center py-20 text-center">
-                <div className="w-16 h-16 rounded-2xl bg-zinc-800/50 flex items-center justify-center mb-4">
-                    <Search className="w-8 h-8 text-zinc-600" />
+                <div className="w-16 h-16 rounded-2xl bg-muted/50 flex items-center justify-center mb-4">
+                    <Search className="w-8 h-8 text-muted-foreground" />
                 </div>
-                <h3 className="text-lg font-medium text-zinc-400 mb-2">
+                <h3 className="text-lg font-medium text-foreground mb-2">
                     Start Searching
                 </h3>
-                <p className="text-sm text-zinc-500 max-w-sm">
+                <p className="text-sm text-muted-foreground max-w-sm">
                     Type a description or select a reference image to find
                     similar images in your indexed folders.
                 </p>
@@ -45,13 +45,13 @@ export function Gallery({ results, isSearching, hasSearched }: GalleryProps) {
     if (hasSearched && results.length === 0 && !isSearching) {
         return (
             <div className="flex flex-col items-center justify-center py-20 text-center">
-                <div className="w-16 h-16 rounded-2xl bg-zinc-800/50 flex items-center justify-center mb-4">
-                    <ImagePlus className="w-8 h-8 text-zinc-600" />
+                <div className="w-16 h-16 rounded-2xl bg-muted/50 flex items-center justify-center mb-4">
+                    <ImagePlus className="w-8 h-8 text-muted-foreground" />
                 </div>
-                <h3 className="text-lg font-medium text-zinc-400 mb-2">
+                <h3 className="text-lg font-medium text-foreground mb-2">
                     No matches found
                 </h3>
-                <p className="text-sm text-zinc-500 max-w-sm">
+                <p className="text-sm text-muted-foreground max-w-sm">
                     Try a different search query or index more folders.
                 </p>
             </div>
@@ -60,7 +60,7 @@ export function Gallery({ results, isSearching, hasSearched }: GalleryProps) {
 
     return (
         <>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 pb-10">
                 {results.map((result, index) => (
                     <ImageCard
                         key={result.path}

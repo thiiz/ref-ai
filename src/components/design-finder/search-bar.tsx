@@ -2,6 +2,7 @@ import { useState, useCallback, useRef, useEffect } from 'react'
 import { open } from '@tauri-apps/plugin-dialog'
 import { getCurrentWebviewWindow } from '@tauri-apps/api/webviewWindow'
 import { Search, Image, X, Loader2, Sparkles, Upload } from 'lucide-react'
+import { cn } from '@/lib/utils'
 
 interface SearchBarProps {
     onSearchText: (query: string) => Promise<void>
@@ -38,8 +39,6 @@ export function SearchBar({
         const webview = getCurrentWebviewWindow()
 
         const unlistenPromise = webview.onDragDropEvent((event) => {
-            console.log('Drag drop event:', event.payload.type, event.payload)
-
             if (
                 event.payload.type === 'over' ||
                 event.payload.type === 'enter'
@@ -47,11 +46,8 @@ export function SearchBar({
                 setIsDragging(true)
             } else if (event.payload.type === 'drop') {
                 setIsDragging(false)
-                // Get the first dropped image file
                 const paths = event.payload.paths
-                console.log('Dropped paths:', paths)
                 const imagePath = paths.find((p) => isImageFile(p))
-                console.log('Image path found:', imagePath)
                 if (imagePath) {
                     setReferenceImage(imagePath)
                 }
@@ -69,7 +65,6 @@ export function SearchBar({
     const isFirstRender = useRef(true)
 
     useEffect(() => {
-        // Skip the first render to avoid calling onClear on mount
         if (isFirstRender.current) {
             isFirstRender.current = false
             return
@@ -99,7 +94,7 @@ export function SearchBar({
                 clearTimeout(debounceRef.current)
             }
         }
-    }, [query, referenceImage]) // Only depend on data, not callbacks
+    }, [query, referenceImage])
 
     const handleSelectReferenceImage = useCallback(async () => {
         try {
@@ -134,13 +129,16 @@ export function SearchBar({
 
     return (
         <div
-            className={`space-y-3 relative transition-all duration-200 ${isDragging ? 'ring-2 ring-violet-500 ring-offset-2 ring-offset-zinc-950 rounded-2xl' : ''}`}
+            className={cn(
+                'relative w-full transition-all duration-200',
+                isDragging && 'scale-[1.02]'
+            )}
         >
             {/* Drag overlay */}
             {isDragging && (
-                <div className="absolute inset-0 z-10 flex items-center justify-center bg-violet-500/10 border-2 border-dashed border-violet-500 rounded-2xl backdrop-blur-sm">
-                    <div className="flex flex-col items-center gap-2 text-violet-400">
-                        <Upload className="w-8 h-8" />
+                <div className="absolute inset-0 z-20 flex items-center justify-center bg-background/80 backdrop-blur-sm border-2 border-dashed border-primary rounded-lg">
+                    <div className="flex items-center gap-2 text-primary">
+                        <Upload className="w-5 h-5" />
                         <span className="text-sm font-medium">
                             Drop image to search
                         </span>
@@ -148,67 +146,67 @@ export function SearchBar({
                 </div>
             )}
 
-            {/* Text search input */}
-            <div className="relative">
-                <div className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-400">
+            <div className="relative group">
+                <div className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
                     {isSearching ? (
-                        <Loader2 className="w-5 h-5 animate-spin" />
+                        <Loader2 className="w-4 h-4 animate-spin" />
                     ) : (
-                        <Search className="w-5 h-5" />
+                        <Search className="w-4 h-4" />
                     )}
                 </div>
+
                 <input
                     type="text"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
-                    placeholder="Describe what you're looking for..."
+                    placeholder="Search by description..."
                     disabled={disabled}
-                    className="w-full pl-12 pr-12 py-4 bg-zinc-900/50 border border-zinc-800 rounded-2xl text-white placeholder:text-zinc-500 focus:outline-none focus:border-violet-500/50 focus:ring-2 focus:ring-violet-500/20 transition-all disabled:opacity-50"
+                    className="w-full pl-9 pr-24 py-2 bg-muted/50 hover:bg-muted/80 focus:bg-background border border-transparent focus:border-ring rounded-lg text-sm transition-all outline-none placeholder:text-muted-foreground/70"
                 />
-                {(query || referenceImage) && (
-                    <button
-                        onClick={handleClearAll}
-                        className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white transition-colors"
-                    >
-                        <X className="w-4 h-4" />
-                    </button>
-                )}
-            </div>
 
-            {/* Reference image / Hybrid search */}
-            <div className="flex items-center gap-3">
-                {referenceImage ? (
-                    <div className="flex-1 flex items-center gap-3 p-3 bg-violet-500/10 border border-violet-500/30 rounded-xl">
-                        <Sparkles className="w-4 h-4 text-violet-400" />
-                        <span className="text-sm text-violet-300 truncate flex-1">
-                            {referenceImage.split(/[/\\]/).pop()}
-                        </span>
+                <div className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                    {/* Clear Button */}
+                    {(query || referenceImage) && (
                         <button
-                            onClick={handleClearReference}
-                            className="text-violet-400 hover:text-white transition-colors"
+                            onClick={handleClearAll}
+                            className="p-1 text-muted-foreground hover:text-foreground rounded-md hover:bg-muted transition-colors"
                         >
-                            <X className="w-4 h-4" />
+                            <X className="w-3.5 h-3.5" />
                         </button>
-                    </div>
-                ) : (
+                    )}
+
+                    {/* Image Search Button */}
                     <button
                         onClick={handleSelectReferenceImage}
                         disabled={disabled}
-                        className="flex items-center gap-2 px-4 py-2 bg-zinc-800/50 hover:bg-zinc-800 border border-zinc-700 rounded-xl text-sm text-zinc-400 hover:text-white transition-all disabled:opacity-50"
+                        className={cn(
+                            'p-1.5 rounded-md transition-colors',
+                            referenceImage
+                                ? 'bg-primary/10 text-primary'
+                                : 'text-muted-foreground hover:text-foreground hover:bg-muted'
+                        )}
+                        title="Search by Image"
                     >
                         <Image className="w-4 h-4" />
-                        <span>Search by image</span>
                     </button>
-                )}
-
-                {query && referenceImage && (
-                    <div className="px-3 py-1 bg-gradient-to-r from-violet-500/20 to-fuchsia-500/20 border border-violet-500/30 rounded-full">
-                        <span className="text-xs text-violet-300">
-                            Hybrid Search
-                        </span>
-                    </div>
-                )}
+                </div>
             </div>
+
+            {/* Reference Image Indicator */}
+            {referenceImage && (
+                <div className="absolute top-full left-0 mt-2 flex items-center gap-2 px-3 py-1.5 bg-background border border-border rounded-full shadow-sm animate-in fade-in slide-in-from-top-1 z-20">
+                    <Sparkles className="w-3.5 h-3.5 text-primary" />
+                    <span className="text-xs text-foreground truncate max-w-[200px]">
+                        {referenceImage.split(/[/\\]/).pop()}
+                    </span>
+                    <button
+                        onClick={handleClearReference}
+                        className="ml-1 p-0.5 text-muted-foreground hover:text-destructive transition-colors"
+                    >
+                        <X className="w-3 h-3" />
+                    </button>
+                </div>
+            )}
         </div>
     )
 }

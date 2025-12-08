@@ -1,6 +1,7 @@
 import { useEffect, useCallback, useState } from 'react'
 import { convertFileSrc, invoke } from '@tauri-apps/api/core'
 import { X, FolderOpen, Copy, ExternalLink, Check } from 'lucide-react'
+import { cn } from '@/lib/utils'
 
 interface ImageModalProps {
     path: string
@@ -73,7 +74,7 @@ export function ImageModal({ path, score, onClose }: ImageModalProps) {
             {/* Close button */}
             <button
                 onClick={onClose}
-                className="absolute top-4 right-4 p-2 text-zinc-400 hover:text-white bg-zinc-800/80 hover:bg-zinc-700 rounded-full transition-colors z-10"
+                className="absolute top-4 right-4 p-2 text-white/70 hover:text-white bg-white/10 hover:bg-white/20 rounded-full transition-colors z-10"
             >
                 <X className="w-6 h-6" />
             </button>
@@ -90,7 +91,7 @@ export function ImageModal({ path, score, onClose }: ImageModalProps) {
                 <div className="mt-4 flex items-center gap-2">
                     <button
                         onClick={handleOpen}
-                        className="flex items-center gap-2 px-4 py-2 bg-violet-500/20 hover:bg-violet-500/30 border border-violet-500/30 rounded-full text-sm text-violet-300 hover:text-white transition-all"
+                        className="flex items-center gap-2 px-4 py-2 bg-white/10 hover:bg-white/20 border border-white/10 rounded-full text-sm text-white transition-all"
                         title="Open in default viewer"
                     >
                         <ExternalLink className="w-4 h-4" />
@@ -98,7 +99,7 @@ export function ImageModal({ path, score, onClose }: ImageModalProps) {
                     </button>
                     <button
                         onClick={handleShowInFolder}
-                        className="flex items-center gap-2 px-4 py-2 bg-zinc-800/80 hover:bg-zinc-700 rounded-full text-sm text-zinc-300 hover:text-white transition-all"
+                        className="flex items-center gap-2 px-4 py-2 bg-white/10 hover:bg-white/20 rounded-full text-sm text-white/80 hover:text-white transition-all"
                         title="Show in Explorer"
                     >
                         <FolderOpen className="w-4 h-4" />
@@ -106,7 +107,7 @@ export function ImageModal({ path, score, onClose }: ImageModalProps) {
                     </button>
                     <button
                         onClick={handleCopyPath}
-                        className="flex items-center gap-2 px-4 py-2 bg-zinc-800/80 hover:bg-zinc-700 rounded-full text-sm text-zinc-300 hover:text-white transition-all"
+                        className="flex items-center gap-2 px-4 py-2 bg-white/10 hover:bg-white/20 rounded-full text-sm text-white/80 hover:text-white transition-all"
                         title="Copy file path"
                     >
                         {copied ? (
@@ -119,27 +120,17 @@ export function ImageModal({ path, score, onClose }: ImageModalProps) {
                 </div>
 
                 {/* Info bar */}
-                <div className="mt-3 flex items-center gap-4 px-4 py-2 bg-zinc-800/80 rounded-full backdrop-blur-sm">
+                <div className="mt-3 flex items-center gap-4 px-4 py-2 bg-white/10 rounded-full backdrop-blur-sm border border-white/5">
                     <span
-                        className="text-sm text-zinc-300 truncate max-w-[300px]"
+                        className="text-sm text-white/90 truncate max-w-[300px]"
                         title={fileName}
                     >
                         {fileName}
                     </span>
-                    <div className="w-px h-4 bg-zinc-600" />
+                    <div className="w-px h-4 bg-white/20" />
                     <div className="flex items-center gap-2">
-                        <span className="text-xs text-zinc-400">Match:</span>
-                        <span
-                            className={`text-sm font-semibold ${
-                                scorePercent >= 80
-                                    ? 'text-emerald-400'
-                                    : scorePercent >= 60
-                                      ? 'text-violet-400'
-                                      : scorePercent >= 40
-                                        ? 'text-amber-400'
-                                        : 'text-zinc-400'
-                            }`}
-                        >
+                        <span className="text-xs text-white/60">Match:</span>
+                        <span className="text-sm font-semibold text-white">
                             {scorePercent}%
                         </span>
                     </div>
