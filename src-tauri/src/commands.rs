@@ -7,7 +7,7 @@ use rayon::prelude::*;
 use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
-use tauri::{AppHandle, Emitter, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 use walkdir::WalkDir;
 
 /// Initialize AI models
@@ -22,13 +22,21 @@ pub async fn initialize_models(app: AppHandle, state: State<'_, AppState>) -> Re
         }
     }
 
+    let cache_dir = app.path().app_cache_dir().map_err(|e| e.to_string())?;
+    if !cache_dir.exists() {
+        std::fs::create_dir_all(&cache_dir).map_err(|e| e.to_string())?;
+    }
+    let cache_path = cache_dir.to_string_lossy().to_string();
+
     let _ = app.emit("model-status", "Initializing Image Model (this may download files)...");
     
     // Initialize Image Model
-    let image_model = tauri::async_runtime::spawn_blocking(|| {
-        fastembed::ImageEmbedding::try_new(fastembed::ImageInitOptions::new(
-            fastembed::ImageEmbeddingModel::ClipVitB32,
-        ))
+    let cache_path_clone = cache_path.clone();
+    let image_model = tauri::async_runtime::spawn_blocking(move || {
+        fastembed::ImageEmbedding::try_new(
+            fastembed::ImageInitOptions::new(fastembed::ImageEmbeddingModel::ClipVitB32)
+                .with_cache_dir(cache_path_clone.into()),
+        )
     })
     .await
     .map_err(|e| format!("Task join error: {}", e))?
@@ -42,10 +50,11 @@ pub async fn initialize_models(app: AppHandle, state: State<'_, AppState>) -> Re
     let _ = app.emit("model-status", "Initializing Text Model...");
 
     // Initialize Text Model
-    let text_model = tauri::async_runtime::spawn_blocking(|| {
-        fastembed::TextEmbedding::try_new(fastembed::InitOptions::new(
-            fastembed::EmbeddingModel::ClipVitB32,
-        ))
+    let text_model = tauri::async_runtime::spawn_blocking(move || {
+        fastembed::TextEmbedding::try_new(
+            fastembed::InitOptions::new(fastembed::EmbeddingModel::ClipVitB32)
+                .with_cache_dir(cache_path.into()),
+        )
     })
     .await
     .map_err(|e| format!("Task join error: {}", e))?
